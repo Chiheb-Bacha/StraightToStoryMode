@@ -63,7 +63,7 @@ void initializeGame()
 	}
 	else
 	{
-		splash = MemScanner::FindPatternBmh("84 c0 74 ? 48 8b 05 ? ? ? ? f3 0f 10 0d");
+		splash = MemScanner::FindPatternBmh("48 8d 55 ? e8 ? ? ? ? 84 c0 74 ? 48 8b 05") + 9;
 		legal = MemScanner::FindPatternBmh("83 ec ? 84 c9 74 ? 83 25 ? ? ? ? 00");
 
 		VirtualProtect(splash, 3, PAGE_EXECUTE_READWRITE, &oldProtect);
