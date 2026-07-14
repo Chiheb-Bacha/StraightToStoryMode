@@ -11,6 +11,8 @@ BYTE* splash;
 BYTE* legal;
 BYTE* landingPage;
 
+// TODO (refactor): add null checks for patterns and tolerate missing patterns by skipping the patch
+
 void initializeGame()
 {
 	ClearLog();
@@ -33,12 +35,9 @@ void initializeGame()
 	{
 		splash = MemScanner::FindPatternBmh("0F 85 A9 00 00 00 48 8D 54");
 		legal = MemScanner::FindPatternBmh("00 E9 ? 05 00 00 E8 ? 07");
-		// Thanks to "Unknown Modder" for the landing page patch
-		landingPage = MemScanner::FindPatternBmh("E8 ? ? ? ? 8B 0D ? ? ? ? 83 C1 ? 84 C0");
 
 		splash -= 0x0D;
 		legal -= 0x0F;
-		landingPage++;
 
 		VirtualProtect(splash, 6, PAGE_EXECUTE_READWRITE, &oldProtect);
 
@@ -51,14 +50,6 @@ void initializeGame()
 		memcpy(legal, "\x90\x90\x90\x90\x90\x90", 6);
 
 		VirtualProtect(legal, 6, oldProtect, &oldProtect);
-
-		BYTE* patchedFuncAddr = (BYTE*)(*(int32_t*)landingPage + landingPage + 4);
-
-		VirtualProtect(patchedFuncAddr, 3, PAGE_EXECUTE_READWRITE, &oldProtect);
-
-		memcpy(patchedFuncAddr, "\x31\xC0\xC3", 3);
-
-		VirtualProtect(patchedFuncAddr, 3, oldProtect, &oldProtect);
 
 	}
 	else
@@ -84,6 +75,18 @@ void initializeGame()
 
 		*unkValAddr = (BYTE)0x02;
 	}
+
+
+	// Thanks to "Unknown Modder" (alloc8or) for the landing page patch on Enhanced
+	landingPage = MemScanner::FindPatternBmh(g_isEnhanced ? "E8 ? ? ? ? 8B 0D ? ? ? ? 83 C1 ? 84 C0" : "E8 ? ? ? ? 84 C0 8B 05 ? ? ? ? 74 ? 83 C0") + 1;
+	// The legacy pattern is found even on very old builds, but the behavior is untested for them
+	BYTE* patchedFuncAddr = (BYTE*)(*(int32_t*)landingPage + landingPage + 4);
+
+	VirtualProtect(patchedFuncAddr, 3, PAGE_EXECUTE_READWRITE, &oldProtect);
+
+	memcpy(patchedFuncAddr, "\x31\xC0\xC3", 3);
+
+	VirtualProtect(patchedFuncAddr, 3, oldProtect, &oldProtect);
 
 	std::string msg = "Patch successful!";
 	Logging(msg);
